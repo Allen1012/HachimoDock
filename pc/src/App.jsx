@@ -40,7 +40,7 @@ import FirmwareUpdateNavItem from "./shell/FirmwareUpdateNavItem.jsx";
 import hachimoMark from "./assets/logo/hachimodock-mark.png";
 import {
   SIDEBAR_NARROW_QUERY,
-  collapsedAfterWidthChange,
+  createSidebarBreakpointTracker,
   initialSidebarCollapsed,
   isSidebarToggleShortcut,
   loadSidebarChoice,
@@ -266,6 +266,8 @@ function AppInner({
   const [sidebarCollapsed, setSidebarCollapsed] = useState(
     () => initialSidebarCollapsed(loadSidebarChoice(), Boolean(narrowQuery()?.matches)),
   );
+  const sidebarCollapsedRef = useRef(sidebarCollapsed);
+  sidebarCollapsedRef.current = sidebarCollapsed;
   const isMacHost = /mac/i.test(globalThis.navigator?.platform || "");
   const toggleSidebar = useCallback(() => {
     setSidebarCollapsed((collapsed) => {
@@ -276,11 +278,12 @@ function AppInner({
   useEffect(() => {
     const query = narrowQuery();
     if (!query) return undefined;
-    let wasNarrow = query.matches;
+    const onWidthChange = createSidebarBreakpointTracker(query.matches, loadSidebarChoice());
     const onChange = () => {
-      const isNarrow = query.matches;
-      setSidebarCollapsed((collapsed) => collapsedAfterWidthChange(collapsed, wasNarrow, isNarrow));
-      wasNarrow = isNarrow;
+      const next = onWidthChange(query.matches, sidebarCollapsedRef.current);
+      if (next === null) return;
+      sidebarCollapsedRef.current = next;
+      setSidebarCollapsed(next);
     };
     query.addEventListener?.("change", onChange);
     return () => query.removeEventListener?.("change", onChange);

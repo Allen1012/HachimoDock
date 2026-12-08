@@ -29,11 +29,27 @@ export function initialSidebarCollapsed(choice, narrow) {
 }
 
 /**
- * Narrowing or widening across the breakpoint applies once, at the crossing.
- * A manual toggle afterwards sticks until the next crossing.
+ * Tracks the breakpoint crossings. Narrowing remembers the state the sidebar had
+ * just before it and collapses; widening restores that remembered state.
+ * Returns the next collapsed value, or null when the width did not cross.
+ * Kept outside React state updaters: an updater may run after later events and
+ * must not read mutable closure variables.
  */
-export function collapsedAfterWidthChange(current, wasNarrow, isNarrow) {
-  return wasNarrow === isNarrow ? current : isNarrow;
+export function createSidebarBreakpointTracker(initialNarrow, savedChoice) {
+  let narrow = Boolean(initialNarrow);
+  // Started narrow: restore the saved choice (or expanded) once widened.
+  let beforeNarrow = narrow ? savedChoice === true : null;
+  return function onWidthChange(isNarrow, currentCollapsed) {
+    if (Boolean(isNarrow) === narrow) return null;
+    narrow = Boolean(isNarrow);
+    if (narrow) {
+      beforeNarrow = Boolean(currentCollapsed);
+      return true;
+    }
+    const restored = beforeNarrow ?? false;
+    beforeNarrow = null;
+    return restored;
+  };
 }
 
 /** ⌘\ on macOS, Ctrl+\ elsewhere; ignored while typing or composing text. */

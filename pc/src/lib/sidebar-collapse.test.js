@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   SIDEBAR_COLLAPSED_STORAGE_KEY,
-  collapsedAfterWidthChange,
+  createSidebarBreakpointTracker,
   initialSidebarCollapsed,
   isSidebarToggleShortcut,
   loadSidebarChoice,
@@ -27,12 +27,35 @@ test("the saved choice survives a restart and wins over the window width", () =>
   assert.equal(loadSidebarChoice({ getItem() { throw new Error("blocked"); } }), null);
 });
 
-test("width changes apply once when crossing the breakpoint", () => {
-  assert.equal(collapsedAfterWidthChange(false, false, true), true);
-  assert.equal(collapsedAfterWidthChange(true, true, false), false);
-  // A manual expand while narrow stays until the window crosses again.
-  assert.equal(collapsedAfterWidthChange(false, true, true), false);
-  assert.equal(collapsedAfterWidthChange(true, false, false), true);
+test("widening restores the state the sidebar had before it narrowed", () => {
+  const track = createSidebarBreakpointTracker(false, null);
+  let collapsed = false;
+  const drag = (isNarrow) => {
+    const next = track(isNarrow, collapsed);
+    if (next !== null) collapsed = next;
+  };
+  // Repeated drags back and forth always end expanded (the reported every-other-time bug).
+  for (let i = 0; i < 5; i += 1) {
+    drag(true);
+    assert.equal(collapsed, true);
+    drag(true); // more narrow events without crossing change nothing
+    drag(false);
+    assert.equal(collapsed, false, `round ${i}`);
+    drag(false);
+    assert.equal(collapsed, false);
+  }
+  // Collapsed by hand before narrowing: stays collapsed after widening.
+  collapsed = true;
+  drag(true);
+  drag(false);
+  assert.equal(collapsed, true);
+});
+
+test("a window that starts narrow restores the saved choice when widened", () => {
+  assert.equal(createSidebarBreakpointTracker(true, null)(false, true), false);
+  assert.equal(createSidebarBreakpointTracker(true, false)(false, true), false);
+  assert.equal(createSidebarBreakpointTracker(true, true)(false, true), true);
+  assert.equal(createSidebarBreakpointTracker(false, null)(false, false), null);
 });
 
 test("the toggle shortcut is Cmd+\\ on macOS and Ctrl+\\ elsewhere, never while typing", () => {
