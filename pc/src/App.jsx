@@ -413,7 +413,7 @@ function AppInner({
             <button type="button" className={`sidebar-nav__item ${activeTab === "settings" ? "is-active" : ""}`} aria-current={activeTab === "settings" ? "page" : undefined} onClick={() => setView("settings")} data-tooltip="其它设置">
               <Settings size={16} /><span className="sidebar-nav-label">其它设置</span>
             </button>
-            <FirmwareUpdateNavItem usb={usb} wifi={wifi} />
+            <FirmwareUpdateNavItem usb={usb} wifi={wifi} collapsed={sidebarCollapsed} />
           </nav>
           {!activeBoardDeviceId && (
             <button type="button" className="sidebar-bind" title="绑定设备" onClick={() => setView("setup")}>

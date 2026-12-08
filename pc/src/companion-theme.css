@@ -712,6 +712,8 @@ dialog.devin-config-dialog {
   pointer-events: none;
   z-index: 50;
 }
+.is-sidebar-collapsed .sidebar-firmware-update.is-actionable { cursor: pointer; }
+.is-sidebar-collapsed .sidebar-firmware-update.is-actionable:hover { background: var(--accent-soft); }
 /* A pending firmware action stays visible as a dot on the collapsed icon. */
 .is-sidebar-collapsed .sidebar-firmware-update:has(.sidebar-firmware-update__action)::after {
   content: "";
